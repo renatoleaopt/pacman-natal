@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Pac-Man de Natal | Renato Leão • Zome Portugal</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --panel: #10192d;
+    --gold: #ffd700;
+    --red: #e63946;
+    --green: #2a9d8f;
+    --wall: #1d4ed8;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: radial-gradient(circle at top, #132240 0%, var(--bg) 75%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 440px;
+    height: 100dvh;
+    margin: 0 auto;
+    padding: max(6px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .top-section {
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .header {
+    text-align: center;
+    width: 100%;
+    line-height: 1.15;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 2px;
+  }
+
+  .brand-badge {
+    display: inline-block;
+    background: rgba(230, 57, 70, 0.22);
+    border: 1px solid rgba(230, 57, 70, 0.55);
+    color: #ffccd5;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .header h1 {
+    font-size: clamp(1.02rem, 3.8vw, 1.3rem);
+    font-weight: 800;
+    color: var(--gold);
+    text-shadow: 0 0 10px rgba(255, 215, 0, 0.35);
+    letter-spacing: 0.03em;
+  }
+
+  .header p {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-weight: 700;
+    font-size: 0.68rem;
+  }
+
+  .hud-item span {
+    display: block;
+    color: var(--gold);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .level-banner {
+    width: 100%;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    background: rgba(29, 78, 216, 0.25);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: 7px;
+    padding: 3px 8px;
+    letter-spacing: 0.02em;
+  }
+
+  .level-banner span {
+    color: var(--gold);
+  }
+
+  /* Área central flexível que ajusta o tabuleiro à altura disponível */
+  .board-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .game-wrapper {
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: 19 / 21;
+    max-width: 100%;
+    background: #040711;
+    border: 2.5px solid var(--wall);
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.35);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 10, 22, 0.94);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+    z-index: 10;
+    overflow-y: auto;
+  }
+
+  .overlay.hidden {
+    display: none;
+  }
+
+  .overlay h2 {
+    font-size: clamp(1.05rem, 4vw, 1.35rem);
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .xmas-card {
+    background: linear-gradient(145deg, rgba(230, 57, 70, 0.18), rgba(42, 157, 143, 0.18));
+    border: 1px solid rgba(255, 215, 0, 0.35);
+    border-radius: 10px;
+    padding: 9px 10px;
+    margin: 6px 0 10px;
+    width: 100%;
+  }
+
+  .xmas-message {
+    font-size: clamp(0.75rem, 2.8vw, 0.85rem);
+    line-height: 1.35;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+  }
+
+  .agent-info {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 6px;
+    font-size: 0.76rem;
+  }
+
+  .agent-name {
+    font-weight: 800;
+    color: var(--gold);
+    font-size: 0.84rem;
+  }
+
+  .agent-phone {
+    display: inline-block;
+    margin-top: 3px;
+    color: #ffffff;
+    background: var(--green);
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .btn {
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 9px 16px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(230, 57, 70, 0.45);
+    transition: transform 0.1s ease;
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn-share {
+    background: var(--gold);
+    color: #0b1120;
+    box-shadow: 0 3px 10px rgba(255, 215, 0, 0.35);
+  }
+
+  .bottom-section {
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, clamp(56px, 17vw, 66px));
+    grid-template-rows: repeat(2, clamp(42px, 6.2dvh, 50px));
+    gap: 6px;
+    touch-action: none;
+  }
+
+  .dpad-btn {
+    background: var(--panel);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    touch-action: none;
+  }
+
+  .dpad-btn:active, .dpad-btn.active {
+    background: var(--wall);
+    border-color: var(--gold);
+    transform: scale(0.94);
+  }
+
+  .up { grid-column: 2; grid-row: 1; }
+  .left { grid-column: 1; grid-row: 2; }
+  .down { grid-column: 2; grid-row: 2; }
+  .right { grid-column: 3; grid-row: 2; }
+
+  .footer-contact {
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.2;
+  }
+
+  .footer-contact a {
+    color: var(--gold);
+    text-decoration: none;
+    font-weight: 700;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green);
+    color: #fff;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    z-index: 50;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+  }
+
+  /* Ajuste fino para ecrãs muito baixos */
+  @media (max-height: 620px) {
+    .brand-row { display: none; }
+    .header p { display: none; }
+    .level-banner { padding: 2px 6px; font-size: 0.66rem; }
+    .controls {
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 38px);
+      gap: 4px;
+    }
+    .dpad-btn { font-size: 1.1rem; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <div class="top-section">
+      <div class="header">
+        <div class="brand-row">
+          <span class="brand-badge">Edição Especial de Natal • 5 Níveis</span>
+        </div>
+        <h1>PAC-MAN • ZOME PORTUGAL</h1>
+        <p>Renato Leão • Consultor Imobiliário</p>
+      </div>
+
+      <div class="hud">
+        <div class="hud-item">PONTOS<span id="score">0</span></div>
+        <div class="hud-item">RECORDE<span id="highscore">0</span></div>
+        <div class="hud-item">NÍVEL<span id="levelNum">1 / 5</span></div>
+        <div class="hud-item">VIDAS<span id="lives">🎄🎄🎄</span></div>
+      </div>
+
+      <div class="level-banner" id="levelBanner">
+        Dificuldade: <span id="levelLabel">Nível 1 • Muito Fácil</span>
+      </div>
+    </div>
+
+    <div class="board-stage">
+      <div class="game-wrapper" id="gameWrapper">
+        <canvas id="gameCanvas" width="380" height="420"></canvas>
+
+        <!-- Ecrã Inicial -->
+        <div id="startOverlay" class="overlay">
+          <h2>🎄 Feliz Natal! 🎄</h2>
+          <div class="xmas-card">
+            <p class="xmas-message">
+              Neste Natal, desejo que cada passo o leve mais perto da <strong>casa dos seus sonhos</strong> e de momentos inesquecíveis em família!
+            </p>
+            <div class="agent-info">
+              <div class="agent-name">Renato Leão • Zome Portugal</div>
+              <a class="agent-phone" href="tel:+351916306106">📞 +351 916 306 106</a>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn" id="startBtn">JOGAR (5 NÍVEIS)</button>
+          </div>
+        </div>
+
+        <!-- Ecrã Transição de Nível -->
+        <div id="levelOverlay" class="overlay hidden">
+          <h2 id="levelClearTitle">✨ Nível Concluído! ✨</h2>
+          <p id="levelNextText" style="font-size: 0.85rem; color: #e2e8f0; margin: 4px 0 10px;"></p>
+          <div class="xmas-card" style="margin-top: 0;">
+            <p class="xmas-message" style="margin-bottom: 0;">
+              Pontuação atual: <strong id="levelScore" style="color: var(--gold);">0</strong> pts<br>
+              <span style="font-size: 0.75rem; color: var(--muted);">Bónus de nível concluído aplicado!</span>
+            </p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn" id="nextLevelBtn">AVANÇAR DE NÍVEL</button>
+          </div>
+        </div>
+
+        <!-- Ecrã Fim de Jogo -->
+        <div id="endOverlay" class="overlay hidden">
+          <h2 id="endTitle">Fim de Jogo!</h2>
+          <p style="font-size: 0.88rem; font-weight: 700; color: #fff;">
+            Pontuação Final: <span id="finalScore" style="color: var(--gold);">0</span> • <span id="finalLevelText" style="color: #94a3b8;">Nível 1</span>
+          </p>
+          <div class="xmas-card">
+            <p class="xmas-message">
+              Boas Festas! Se em 2027 quiser mudar de casa, investir ou vender o seu imóvel, conte comigo para abrir a porta certa.
+            </p>
+            <div class="agent-info">
+              <div class="agent-name">Renato Leão • Zome Portugal</div>
+              <a class="agent-phone" href="tel:+351916306106">📞 +351 916 306 106</a>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn" id="restartBtn">JOGAR NOVAMENTE</button>
+            <button type="button" class="btn btn-share" id="shareBtn">PARTILHAR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-section">
+      <div class="controls" aria-label="Controlos direcionais">
+        <button type="button" class="dpad-btn up" data-dir="UP" aria-label="Cima">▲</button>
+        <button type="button" class="dpad-btn left" data-dir="LEFT" aria-label="Esquerda">◀</button>
+        <button type="button" class="dpad-btn down" data-dir="DOWN" aria-label="Baixo">▼</button>
+        <button type="button" class="dpad-btn right" data-dir="RIGHT" aria-label="Direita">▶</button>
+      </div>
+
+      <div class="footer-contact">
+        Renato Leão • Zome Portugal • <a href="tel:+351916306106">+351 916 306 106</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Link/Mensagem copiada para partilhar!</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const TILE = 20;
+  const COLS = 19;
+  const ROWS = 21;
+
+  const LEVELS = [
+    {
+      num: 1,
+      name: 'Muito Fácil',
+      playerSpeed: 6.4,
+      ghostSpeed: 3.3,
+      frightSpeed: 2.3,
+      frightDuration: 9.0,
+      chaseProb: 0.30,
+      wallFill: '#172554',
+      wallStroke: '#3b82f6'
+    },
+    {
+      num: 2,
+      name: 'Fácil',
+      playerSpeed: 6.5,
+      ghostSpeed: 4.0,
+      frightSpeed: 2.8,
+      frightDuration: 7.5,
+      chaseProb: 0.50,
+      wallFill: '#14532d',
+      wallStroke: '#22c55e'
+    },
+    {
+      num: 3,
+      name: 'Médio',
+      playerSpeed: 6.6,
+      ghostSpeed: 4.8,
+      frightSpeed: 3.3,
+      frightDuration: 6.0,
+      chaseProb: 0.70,
+      wallFill: '#312e81',
+      wallStroke: '#818cf8'
+    },
+    {
+      num: 4,
+      name: 'Difícil',
+      playerSpeed: 6.7,
+      ghostSpeed: 5.5,
+      frightSpeed: 3.8,
+      frightDuration: 4.5,
+      chaseProb: 0.84,
+      wallFill: '#581c87',
+      wallStroke: '#c084fc'
+    },
+    {
+      num: 5,
+      name: 'Muito Difícil',
+      playerSpeed: 6.8,
+      ghostSpeed: 6.2,
+      frightSpeed: 4.3,
+      frightDuration: 3.2,
+      chaseProb: 0.95,
+      wallFill: '#7f1d1d',
+      wallStroke: '#f87171'
+    }
+  ];
+
+  const BASE_MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,3,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,3,1],
+    [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+    [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+    [1,1,1,1,0,1,1,1,2,1,2,1,1,1,0,1,1,1,1],
+    [2,2,2,1,0,1,2,2,2,2,2,2,2,1,0,1,2,2,2],
+    [1,1,1,1,0,1,2,1,1,4,1,1,2,1,0,1,1,1,1],
+    [2,2,2,2,0,2,2,1,2,2,2,1,2,2,0,2,2,2,2],
+    [1,1,1,1,0,1,2,1,1,1,1,1,2,1,0,1,1,1,1],
+    [2,2,2,1,0,1,2,2,2,2,2,2,2,1,0,1,2,2,2],
+    [1,1,1,1,0,1,2,1,1,1,1,1,2,1,0,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+    [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+    [1,3,0,1,0,0,0,0,0,2,0,0,0,0,0,1,0,3,1],
+    [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
+    [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+    [1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+  ];
+
+  let map = [];
+  let currentLevelIdx = 0;
+  let score = 0;
+  let highScore = Number(localStorage.getItem('pacman_zome_highscore') || 0);
+  let lives = 3;
+  let dotsRemaining = 0;
+  let gameRunning = false;
+  let frightTimer = 0;
+  let animFrame = null;
+  let lastTime = 0;
+  let mouthAngle = 0.2;
+  let mouthDir = 1;
+
+  const snowflakes = Array.from({ length: 28 }, () => ({
+    x: Math.random() * 380,
+    y: Math.random() * 420,
+    r: Math.random() * 1.8 + 0.7,
+    s: Math.random() * 0.4 + 0.2
+  }));
+
+  const DIRS = {
+    UP:    { x: 0,  y: -1, id: 'UP' },
+    DOWN:  { x: 0,  y: 1,  id: 'DOWN' },
+    LEFT:  { x: -1, y: 0,  id: 'LEFT' },
+    RIGHT: { x: 1,  y: 0,  id: 'RIGHT' },
+    NONE:  { x: 0,  y: 0,  id: 'NONE' }
+  };
+
+  let player = {
+    col: 9,
+    row: 15,
+    dir: DIRS.NONE,
+    nextDir: DIRS.NONE,
+    facing: DIRS.RIGHT,
+    offset: 0
+  };
+
+  let ghosts = [];
+
+  const scoreEl = document.getElementById('score');
+  const highScoreEl = document.getElementById('highscore');
+  const levelNumEl = document.getElementById('levelNum');
+  const levelLabelEl = document.getElementById('levelLabel');
+  const livesEl = document.getElementById('lives');
+  const startOverlay = document.getElementById('startOverlay');
+  const levelOverlay = document.getElementById('levelOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const endTitle = document.getElementById('endTitle');
+  const finalScoreEl = document.getElementById('finalScore');
+  const finalLevelTextEl = document.getElementById('finalLevelText');
+
+  highScoreEl.textContent = highScore;
+
+  function getCurrentLevel() {
+    return LEVELS[currentLevelIdx] || LEVELS[0];
+  }
+
+  function resetMap() {
+    map = BASE_MAP.map(row => [...row]);
+    dotsRemaining = 0;
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        if (map[r][c] === 0 || map[r][c] === 3) dotsRemaining++;
+      }
+    }
+  }
+
+  function resetPositions() {
+    player = {
+      col: 9,
+      row: 15,
+      dir: DIRS.NONE,
+      nextDir: DIRS.NONE,
+      facing: DIRS.RIGHT,
+      offset: 0
+    };
+    ghosts = [
+      { col: 9, row: 9, dir: DIRS.UP, color: '#ef4444', offset: 0 },
+      { col: 8, row: 9, dir: DIRS.UP, color: '#f472b6', offset: 0 },
+      { col: 10, row: 9, dir: DIRS.UP, color: '#38bdf8', offset: 0 },
+      { col: 9, row: 8, dir: DIRS.LEFT, color: '#fb923c', offset: 0 }
+    ];
+    frightTimer = 0;
+  }
+
+  function updateHUD() {
+    const lvl = getCurrentLevel();
+    scoreEl.textContent = score;
+    if (score > highScore) {
+      highScore = score;
+      highScoreEl.textContent = highScore;
+      localStorage.setItem('pacman_zome_highscore', highScore);
+    }
+    levelNumEl.textContent = `${lvl.num} / ${LEVELS.length}`;
+    levelLabelEl.textContent = `Nível ${lvl.num} • ${lvl.name}`;
+    livesEl.textContent = lives > 0 ? '🎄'.repeat(lives) : '0';
+  }
+
+  function wrapCol(col) {
+    if (col < 0) return COLS - 1;
+    if (col >= COLS) return 0;
+    return col;
+  }
+
+  function canEnter(col, row, isGhost = false) {
+    if (row === 9 && (col < 0 || col >= COLS)) return true;
+    if (col < 0 || col >= COLS || row < 0 || row >= ROWS) return false;
+    const cell = map[row][col];
+    if (cell === 1) return false;
+    if (cell === 4 && !isGhost) return false;
+    return true;
+  }
+
+  function handleLevelComplete() {
+    gameRunning = false;
+    cancelAnimationFrame(animFrame);
+
+    const lvl = getCurrentLevel();
+    const levelBonus = lvl.num * 250;
+    score += levelBonus;
+    updateHUD();
+
+    if (currentLevelIdx < LEVELS.length - 1) {
+      const nextLvl = LEVELS[currentLevelIdx + 1];
+      document.getElementById('levelClearTitle').textContent = `✨ Nível ${lvl.num} (${lvl.name}) Concluído!`;
+      document.getElementById('levelNextText').innerHTML = `Próximo desafio: <strong>Nível ${nextLvl.num} • ${nextLvl.name}</strong>`;
+      document.getElementById('levelScore').textContent = score;
+      levelOverlay.classList.remove('hidden');
+    } else {
+      endGame(true);
+    }
+  }
+
+  function eatCurrentTile() {
+    const cell = map[player.row][player.col];
+    if (cell === 0) {
+      map[player.row][player.col] = 2;
+      score += 10;
+      dotsRemaining--;
+      updateHUD();
+    } else if (cell === 3) {
+      map[player.row][player.col] = 2;
+      score += 50;
+      dotsRemaining--;
+      frightTimer = getCurrentLevel().frightDuration;
+      updateHUD();
+    }
+    if (dotsRemaining <= 0) {
+      handleLevelComplete();
+    }
+  }
+
+  function updatePlayer(dt) {
+    const speed = getCurrentLevel().playerSpeed;
+
+    if (player.dir === DIRS.NONE) {
+      if (player.nextDir !== DIRS.NONE && canEnter(player.col + player.nextDir.x, player.row + player.nextDir.y, false)) {
+        player.dir = player.nextDir;
+        player.facing = player.nextDir;
+        player.offset = 0;
+      } else {
+        return;
+      }
+    }
+
+    if (
+      player.nextDir !== DIRS.NONE &&
+      player.dir !== DIRS.NONE &&
+      player.nextDir.x === -player.dir.x &&
+      player.nextDir.y === -player.dir.y &&
+      player.offset > 0
+    ) {
+      const targetCol = wrapCol(player.col + player.dir.x);
+      const targetRow = player.row + player.dir.y;
+      player.col = targetCol;
+      player.row = targetRow;
+      player.offset = 1 - player.offset;
+      player.dir = player.nextDir;
+      player.facing = player.nextDir;
+    }
+
+    if (!canEnter(player.col + player.dir.x, player.row + player.dir.y, false)) {
+      player.offset = 0;
+      player.dir = DIRS.NONE;
+      return;
+    }
+
+    player.offset += speed * dt;
+
+    while (player.offset >= 1 && gameRunning) {
+      player.offset -= 1;
+      player.col = wrapCol(player.col + player.dir.x);
+      player.row = player.row + player.dir.y;
+
+      eatCurrentTile();
+      if (!gameRunning) return;
+
+      if (player.nextDir !== DIRS.NONE && canEnter(player.col + player.nextDir.x, player.row + player.nextDir.y, false)) {
+        player.dir = player.nextDir;
+        player.facing = player.nextDir;
+      }
+
+      if (!canEnter(player.col + player.dir.x, player.row + player.dir.y, false)) {
+        player.offset = 0;
+        player.dir = DIRS.NONE;
+        break;
+      }
+    }
+  }
+
+  function updateGhosts(dt) {
+    const lvl = getCurrentLevel();
+    const baseSpeed = frightTimer > 0 ? lvl.frightSpeed : lvl.ghostSpeed;
+    const pX = player.col + player.dir.x * player.offset;
+    const pY = player.row + player.dir.y * player.offset;
+
+    ghosts.forEach(g => {
+      g.offset += baseSpeed * dt;
+      while (g.offset >= 1) {
+        g.offset -= 1;
+        g.col = wrapCol(g.col + g.dir.x);
+        g.row = g.row + g.dir.y;
+
+        const possible = [DIRS.UP, DIRS.DOWN, DIRS.LEFT, DIRS.RIGHT].filter(d => {
+          if (d.x === -g.dir.x && d.y === -g.dir.y) return false;
+          return canEnter(g.col + d.x, g.row + d.y, true);
+        });
+
+        if (possible.length === 0) {
+          const rev = [DIRS.UP, DIRS.DOWN, DIRS.LEFT, DIRS.RIGHT].find(
+            d => d.x === -g.dir.x && d.y === -g.dir.y && canEnter(g.col + d.x, g.row + d.y, true)
+          );
+          if (rev) g.dir = rev;
+        } else if (frightTimer > 0) {
+          g.dir = possible[Math.floor(Math.random() * possible.length)];
+        } else {
+          possible.sort((a, b) => {
+            const da = Math.hypot((g.col + a.x) - player.col, (g.row + a.y) - player.row);
+            const db = Math.hypot((g.col + b.x) - player.col, (g.row + b.y) - player.row);
+            return da - db;
+          });
+          g.dir = Math.random() < lvl.chaseProb ? possible[0] : possible[Math.floor(Math.random() * possible.length)];
+        }
+      }
+
+      const gX = g.col + g.dir.x * g.offset;
+      const gY = g.row + g.dir.y * g.offset;
+
+      if (Math.hypot(pX - gX, pY - gY) < 0.62) {
+        if (frightTimer > 0) {
+          score += 200;
+          updateHUD();
+          g.col = 9;
+          g.row = 9;
+          g.dir = DIRS.UP;
+          g.offset = 0;
+        } else {
+          lives--;
+          updateHUD();
+          if (lives <= 0) {
+            endGame(false);
+          } else {
+            resetPositions();
+          }
+        }
+      }
+    });
+  }
+
+  function draw() {
+    const lvl = getCurrentLevel();
+    ctx.fillStyle = '#040711';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    snowflakes.forEach(s => {
+      s.y += s.s;
+      if (s.y > canvas.height) s.y = 0;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const cell = map[r][c];
+        const x = c * TILE;
+        const y = r * TILE;
+
+        if (cell === 1) {
+          ctx.fillStyle = lvl.wallFill;
+          ctx.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+          ctx.strokeStyle = lvl.wallStroke;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
+        } else if (cell === 4) {
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(x, y + 8, TILE, 4);
+        } else if (cell === 0) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(x + TILE / 2, y + TILE / 2, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell === 3) {
+          ctx.fillStyle = '#e63946';
+          ctx.fillRect(x + 4, y + 5, 12, 11);
+          ctx.fillStyle = '#ffd700';
+          ctx.fillRect(x + 9, y + 5, 2, 11);
+          ctx.fillRect(x + 4, y + 9, 12, 2);
+        }
+      }
+    }
+
+    const px = (player.col + 0.5 + player.dir.x * player.offset) * TILE;
+    const py = (player.row + 0.5 + player.dir.y * player.offset) * TILE;
+
+    let rot = 0;
+    if (player.facing === DIRS.DOWN) rot = Math.PI / 2;
+    else if (player.facing === DIRS.LEFT) rot = Math.PI;
+    else if (player.facing === DIRS.UP) rot = -Math.PI / 2;
+
+    const activeMouth = player.dir === DIRS.NONE ? 0.22 : mouthAngle;
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 8.5, activeMouth, Math.PI * 2 - activeMouth);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath();
+    ctx.moveTo(px - 6, py - 6);
+    ctx.lineTo(px + 6, py - 6);
+    ctx.lineTo(px + 2, py - 14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px - 7, py - 7, 14, 2.5);
+    ctx.beginPath();
+    ctx.arc(px + 2, py - 14, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ghosts.forEach(g => {
+      const gx = (g.col + 0.5 + g.dir.x * g.offset) * TILE;
+      const gy = (g.row + 0.5 + g.dir.y * g.offset) * TILE;
+
+      ctx.fillStyle = frightTimer > 0 ? (frightTimer < 2 && Math.floor(frightTimer * 6) % 2 === 0 ? '#ffffff' : '#2563eb') : g.color;
+      ctx.beginPath();
+      ctx.arc(gx, gy - 1, 8, Math.PI, 0);
+      ctx.lineTo(gx + 8, gy + 8);
+      ctx.lineTo(gx + 4, gy + 5);
+      ctx.lineTo(gx, gy + 8);
+      ctx.lineTo(gx - 4, gy + 5);
+      ctx.lineTo(gx - 8, gy + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(gx - 3, gy - 2, 2.3, 0, Math.PI * 2);
+      ctx.arc(gx + 3, gy - 2, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(gx - 3 + g.dir.x, gy - 2 + g.dir.y, 1.2, 0, Math.PI * 2);
+      ctx.arc(gx + 3 + g.dir.x, gy - 2 + g.dir.y, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function loop(timestamp) {
+    if (!gameRunning) return;
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+    lastTime = timestamp;
+
+    mouthAngle += mouthDir * 3.2 * dt;
+    if (mouthAngle > 0.65) { mouthAngle = 0.65; mouthDir = -1; }
+    if (mouthAngle < 0.05) { mouthAngle = 0.05; mouthDir = 1; }
+
+    if (frightTimer > 0) frightTimer = Math.max(0, frightTimer - dt);
+
+    updatePlayer(dt);
+    if (gameRunning) {
+      updateGhosts(dt);
+      draw();
+      animFrame = requestAnimationFrame(loop);
+    }
+  }
+
+  function startNewGame() {
+    currentLevelIdx = 0;
+    score = 0;
+    lives = 3;
+    startLevel();
+  }
+
+  function startLevel() {
+    resetMap();
+    resetPositions();
+    updateHUD();
+    startOverlay.classList.add('hidden');
+    levelOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    gameRunning = true;
+    lastTime = performance.now();
+    draw();
+    animFrame = requestAnimationFrame(loop);
+  }
+
+  function endGame(wonAll) {
+    gameRunning = false;
+    cancelAnimationFrame(animFrame);
+    const lvl = getCurrentLevel();
+    endTitle.textContent = wonAll ? '🏆 Campeão de Natal! 5 Níveis Concluídos!' : '🎄 Fim de Jogo!';
+    finalScoreEl.textContent = score;
+    finalLevelTextEl.textContent = `Nível ${lvl.num} (${lvl.name})`;
+    endOverlay.classList.remove('hidden');
+  }
+
+  function setDirection(dirKey) {
+    const newDir = DIRS[dirKey];
+    if (!newDir) return;
+    player.nextDir = newDir;
+
+    if (player.dir === DIRS.NONE) {
+      if (canEnter(player.col + newDir.x, player.row + newDir.y, false)) {
+        player.dir = newDir;
+        player.facing = newDir;
+        player.offset = 0;
+      } else {
+        player.facing = newDir;
+      }
+    }
+  }
+
+  window.addEventListener('keydown', e => {
+    if (['ArrowUp', 'w', 'W'].includes(e.key)) { e.preventDefault(); setDirection('UP'); }
+    else if (['ArrowDown', 's', 'S'].includes(e.key)) { e.preventDefault(); setDirection('DOWN'); }
+    else if (['ArrowLeft', 'a', 'A'].includes(e.key)) { e.preventDefault(); setDirection('LEFT'); }
+    else if (['ArrowRight', 'd', 'D'].includes(e.key)) { e.preventDefault(); setDirection('RIGHT'); }
+  });
+
+  document.querySelectorAll('.dpad-btn').forEach(btn => {
+    const trigger = e => {
+      if (e.cancelable) e.preventDefault();
+      btn.classList.add('active');
+      setDirection(btn.dataset.dir);
+    };
+    const release = () => btn.classList.remove('active');
+
+    btn.addEventListener('pointerdown', trigger);
+    btn.addEventListener('touchstart', trigger, { passive: false });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointerleave', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('touchend', release);
+  });
+
+  const gameWrapper = document.getElementById('gameWrapper');
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let isSwiping = false;
+
+  gameWrapper.addEventListener('touchstart', e => {
+    if (!gameRunning) return;
+    if (e.target.closest('button, a')) return;
+    if (e.cancelable) e.preventDefault();
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    isSwiping = true;
+  }, { passive: false });
+
+  gameWrapper.addEventListener('touchmove', e => {
+    if (!isSwiping || !gameRunning) return;
+    if (e.cancelable) e.preventDefault();
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+      setDirection(dx > 0 ? 'RIGHT' : 'LEFT');
+    } else {
+      setDirection(dy > 0 ? 'DOWN' : 'UP');
+    }
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, { passive: false });
+
+  gameWrapper.addEventListener('touchend', () => {
+    isSwiping = false;
+  });
+
+  document.getElementById('startBtn').addEventListener('click', startNewGame);
+  document.getElementById('restartBtn').addEventListener('click', startNewGame);
+  document.getElementById('nextLevelBtn').addEventListener('click', () => {
+    currentLevelIdx++;
+    startLevel();
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    const lvl = getCurrentLevel();
+    const shareText = `🎄 Fiz ${score} pontos (Nível ${lvl.num} - ${lvl.name}) no Pac-Man de Natal do Renato Leão • Zome Portugal (+351 916 306 106)! Desafia-te também!`;
+    const shareData = {
+      title: 'Pac-Man de Natal • Renato Leão (Zome Portugal)',
+      text: shareText,
+      url: window.location.href
+    };
+    if (navigator.share) {
+      try { await navigator.share(shareData); } catch (_) {}
+    } else {
+      try {
+        await navigator.clipboard.writeText(`${shareText} ${window.location.href}`);
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+      } catch (_) {}
+    }
+  });
+
+  resetMap();
+  resetPositions();
+  updateHUD();
+  draw();
+})();
+</script>
+</body>
+</html>
